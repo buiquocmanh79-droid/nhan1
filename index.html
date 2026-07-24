@@ -1,0 +1,230 @@
+  _________________________________________
+ /                                         \
+|   █████  ██▓  ▄▄▄       ███▄ ▄███▓     |
+|  ██ ▀█▒ ▓██▒ ▒████▄    ▓██▒▀█▀ ██▒     |
+| ▓██  ▀█░ ▒██▒ ▒██  ▀█▄  ▓██    ▓██░     |
+| ░▓██▒▐█▄ ░██░ ░██▄▄▄▄██ ▒██    ▒██      |
+|  ▒ ██░ █ ░██░  ▓█   ▓██▒▒██▒   ░██▒     |
+|   ▀▀▀▀ ▀  ░░    ▒▒   ▓▒█░░ ▒░   ░  ░     |
+|          ░       ▒   ▒▒ ░░  ░      ░     |
+|                  ░   ▒   ░      ░        |
+|                      ░  ░       ░        |
+\_________________________________________/
+
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI Tư Vấn Game - Chat cùng bạn bè</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { background: #0d1117; font-family: 'Segoe UI', Roboto, system-ui, sans-serif; display: flex; justify-content: center; align-items: center; min-height: 100vh; }
+        .chat-wrapper { width: 800px; max-width: 96%; height: 92vh; background: #161b22; border-radius: 28px; box-shadow: 0 20px 60px rgba(0,0,0,0.8); border: 1px solid #30363d; display: flex; flex-direction: column; overflow: hidden; }
+        .header { padding: 18px 24px; background: #0d1117; border-bottom: 1px solid #21262d; display: flex; justify-content: space-between; align-items: center; }
+        .header h1 { color: #58a6ff; font-weight: 500; font-size: 22px; letter-spacing: 0.5px; }
+        .header .badge { background: #1c2333; color: #8b949e; padding: 4px 16px; border-radius: 30px; font-size: 13px; border: 1px solid #30363d; }
+        #messages { flex: 1; overflow-y: auto; padding: 20px 24px; display: flex; flex-direction: column; gap: 10px; background: #0d1117; }
+        .msg { max-width: 78%; padding: 10px 16px; border-radius: 18px; line-height: 1.5; font-size: 15px; word-wrap: break-word; animation: fade 0.2s ease; }
+        .user { align-self: flex-end; background: #1f3a6a; color: #c9d9f0; border-bottom-right-radius: 4px; }
+        .ai { align-self: flex-start; background: #21262d; color: #e6edf3; border-bottom-left-radius: 4px; border-left: 3px solid #58a6ff; }
+        .typing { align-self: flex-start; background: #1c2128; color: #8b949e; padding: 8px 18px; border-radius: 30px; font-size: 14px; border: 1px dashed #30363d; }
+        .input-area { display: flex; padding: 14px 20px; background: #0d1117; border-top: 1px solid #21262d; gap: 12px; }
+        #input { flex: 1; padding: 12px 20px; border-radius: 30px; border: 1px solid #30363d; background: #0d1117; color: #f0f6fc; font-size: 15px; outline: none; transition: 0.2s; }
+        #input:focus { border-color: #58a6ff; box-shadow: 0 0 0 3px rgba(88,166,255,0.15); }
+        #send { padding: 12px 28px; border-radius: 30px; border: none; background: #238636; color: white; font-weight: 600; font-size: 15px; cursor: pointer; transition: 0.15s; }
+        #send:hover { background: #2ea043; }
+        #send:disabled { opacity: 0.5; cursor: not-allowed; }
+        .reset-btn { background: transparent; border: 1px solid #30363d; color: #8b949e; padding: 4px 16px; border-radius: 20px; cursor: pointer; font-size: 12px; }
+        .reset-btn:hover { border-color: #f0883e; color: #f0883e; }
+        @keyframes fade { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
+        .game-card { background: #161b22; border: 1px solid #30363d; border-radius: 12px; padding: 12px 16px; margin-top: 6px; }
+        .game-card strong { color: #58a6ff; }
+        .game-card .meta { color: #8b949e; font-size: 13px; }
+    </style>
+</head>
+<body>
+<div class="chat-wrapper">
+    <div class="header">
+        <h1>🎮 AI Tư Vấn Game</h1>
+        <span class="badge">● Online</span>
+    </div>
+    <div id="messages"></div>
+    <div class="input-area">
+        <input id="input" type="text" placeholder="Hỏi về game, thể loại, hoặc nói chuyện..." autofocus>
+        <button id="send">Gửi</button>
+        <button class="reset-btn" id="resetBtn">⟲ Xóa</button>
+    </div>
+</div>
+<script>
+    (function() {
+        // ---------- CƠ SỞ DỮ LIỆU GAME ----------
+        const GAME_DB = [
+            { name: "Valorant", genre: "FPS, chiến thuật", desc: "Bắn súng 5v5 với kỹ năng đặc biệt. Cạnh tranh cao, cần phối hợp đồng đội." },
+            { name: "League of Legends", genre: "MOBA", desc: "Đấu trường 5v5, chiến thuật, nhiều tướng. Đòi hỏi tư duy và phản xạ." },
+            { name: "Counter-Strike 2", genre: "FPS", desc: "Kinh điển bắn súng chiến thuật, giao tranh súng đạn, bom." },
+            { name: "Dota 2", genre: "MOBA", desc: "MOBA phức tạp, nhiều cơ chế, thời gian trận dài, thiên về chiến thuật tổng thể." },
+            { name: "Apex Legends", genre: "Battle Royale, FPS", desc: "BR tốc độ cao, có kỹ năng đặc biệt, di chuyển mượt." },
+            { name: "Fortnite", genre: "Battle Royale, Xây dựng", desc: "BR với cơ chế xây dựng công trình, phong cách vui nhộn." },
+            { name: "Minecraft", genre: "Sandbox, Sinh tồn", desc: "Thế giới mở, xây dựng, khám phá, sáng tạo không giới hạn." },
+            { name: "GTA V", genre: "Hành động, Thế giới mở", desc: "Phiêu lưu tội phạm, lái xe, bắn súng, cốt truyện hấp dẫn." },
+            { name: "Red Dead Redemption 2", genre: "Hành động, Phiêu lưu", desc: "Miền Tây hoang dã, cốt truyện sâu sắc, thế giới sống động." },
+            { name: "Cyberpunk 2077", genre: "RPG, Thế giới mở", desc: "Tương lai cyberpunk, nhập vai, lựa chọn phân nhánh." },
+            { name: "Elden Ring", genre: "RPG, Hành động", desc: "Souls-like thế giới mở, khám phá, chiến đấu khắc nghiệt." },
+            { name: "The Witcher 3", genre: "RPG", desc: "Nhập vai, cốt truyện sử thi, thế giới mở, nhiều nhiệm vụ." },
+            { name: "Stardew Valley", genre: "Mô phỏng, Nông trại", desc: "Xây dựng nông trại, giao lưu với dân làng, thư giãn." },
+            { name: "Animal Crossing", genre: "Mô phỏng", desc: "Sống trên đảo hoang, xây nhà, kết bạn, thư giãn nhẹ nhàng." },
+            { name: "Hades", genre: "Roguelike, Hành động", desc: "Chiến đấu thoát khỏi địa ngục, hệ thống vũ khí đa dạng, cốt truyện hay." },
+            { name: "Celeste", genre: "Platformer", desc: "Nhảy nền tảng khó, câu chuyện về vượt qua giới hạn bản thân." },
+            { name: "Overwatch 2", genre: "FPS, Hero shooter", desc: "Bắn súng theo đội, mỗi nhân vật có kỹ năng riêng." },
+            { name: "Rainbow Six Siege", genre: "FPS, Chiến thuật", desc: "Bắn súng phá hủy, chiến thuật tỉ mỉ, rất cần phối hợp." },
+            { name: "Phasmophobia", genre: "Kinh dị, Hợp tác", desc: "Săn ma theo nhóm, không gian ám ảnh, cần giao tiếp." },
+            { name: "Among Us", genre: "Xã hội, Thuyết minh", desc: "Tìm kẻ mạo danh trong phi hành đoàn, thích hợp chơi cùng bạn bè." }
+        ];
+
+        // Hàm tìm game theo từ khóa
+        function searchGames(query) {
+            q = query.toLowerCase().trim();
+            if (!q) return [];
+            // Tách thể loại, từ khóa
+            let results = [];
+            for (let g of GAME_DB) {
+                let score = 0;
+                const full = (g.name + " " + g.genre + " " + g.desc).toLowerCase();
+                const words = q.split(/\s+/);
+                for (let w of words) {
+                    if (w.length < 2) continue;
+                    if (full.includes(w)) score += 2;
+                    if (g.name.toLowerCase().includes(w)) score += 5;
+                    if (g.genre.toLowerCase().includes(w)) score += 3;
+                }
+                // thêm ưu tiên nếu có thể loại yêu thích
+                if (q.includes("bắn súng") && g.genre.includes("FPS")) score += 4;
+                if (q.includes("moba") && g.genre.includes("MOBA")) score += 4;
+                if (q.includes("sinh tồn") && g.genre.includes("Sinh tồn")) score += 3;
+                if (q.includes("chiến thuật") && g.genre.includes("Chiến thuật")) score += 3;
+                if (q.includes("thế giới mở") && g.genre.includes("Thế giới mở")) score += 3;
+                if (score > 0) results.push({ game: g, score: score });
+            }
+            results.sort((a,b) => b.score - a.score);
+            return results.slice(0, 4).map(item => item.game);
+        }
+
+        // Hàm tạo phản hồi tự nhiên
+        function generateReply(userMsg) {
+            const lower = userMsg.toLowerCase();
+            // Xử lý câu chào, hỏi thăm
+            if (lower.match(/\b(chào|xin chào|hello|hi|hey)\b/)) {
+                return "👋 Chào bạn! Bạn muốn tìm game chơi hay chỉ trò chuyện? Mình có thể tư vấn theo thể loại, tên game, hoặc sở thích của bạn.";
+            }
+            if (lower.match(/\b(cảm ơn|thanks|cám ơn)\b/)) {
+                return "Không có gì! Nếu cần thêm gợi ý, cứ hỏi nhé. 😉";
+            }
+            if (lower.match(/\b(tạm biệt|bye|goodbye|chào tạm biệt)\b/)) {
+                return "Tạm biệt! Chúc bạn tìm được game ưng ý và có những giờ phút vui vẻ cùng bạn bè. 🎮";
+            }
+            if (lower.match(/\b(bạn|ai|tên|giới thiệu)\b/) && !lower.includes("game")) {
+                return "Mình là AI tư vấn game. Mình biết rất nhiều game từ FPS, MOBA, nhập vai, sinh tồn, đến mô phỏng. Bạn muốn hỏi gì về game?";
+            }
+
+            // Tìm kiếm game theo từ khóa
+            let games = searchGames(userMsg);
+            if (games.length === 0) {
+                // Nếu không tìm thấy, trả lời mở rộng
+                if (lower.includes("thể loại") || lower.includes("loại game")) {
+                    return "Các thể loại phổ biến: FPS (Valorant, CS2), MOBA (LOL, Dota2), Battle Royale (Apex, Fortnite), RPG (Witcher, Elden Ring), Sandbox (Minecraft), Mô phỏng (Stardew). Bạn thích thể loại nào?";
+                }
+                return "Mình chưa hiểu rõ. Bạn có thể nói tên game, thể loại (FPS, MOBA, RPG...) hoặc miêu tả phong cách bạn thích (cạnh tranh, giải trí, thế giới mở...) nhé.";
+            }
+
+            // Xây dựng phản hồi từ kết quả
+            let reply = "🎯 Mình gợi ý cho bạn:\n";
+            for (let i=0; i<games.length; i++) {
+                const g = games[i];
+                reply += `\n📌 **${g.name}** — _${g.genre}_\n   ${g.desc}`;
+                if (i < games.length-1) reply += "\n";
+            }
+            // Thêm lời khuyên
+            if (games.length > 1) {
+                reply += "\n\n💡 Nếu chơi cùng bạn bè, mình đề xuất **" + games[0].name + "** vì phù hợp nhất với câu hỏi của bạn. Bạn có thể thử nhé!";
+            }
+            return reply;
+        }
+
+        // ---------- XÂY DỰNG GIAO DIỆN CHAT ----------
+        const messages = document.getElementById('messages');
+        const input = document.getElementById('input');
+        const sendBtn = document.getElementById('send');
+        const resetBtn = document.getElementById('resetBtn');
+
+        function addMessage(text, sender, isHtml = false) {
+            const div = document.createElement('div');
+            div.className = 'msg ' + sender;
+            if (isHtml) {
+                div.innerHTML = text;
+            } else {
+                div.textContent = text;
+            }
+            messages.appendChild(div);
+            messages.scrollTop = messages.scrollHeight;
+        }
+
+        function showTyping() {
+            const div = document.createElement('div');
+            div.className = 'typing';
+            div.id = 'typingIndicator';
+            div.textContent = '⏳ AI đang suy nghĩ...';
+            messages.appendChild(div);
+            messages.scrollTop = messages.scrollHeight;
+        }
+
+        function removeTyping() {
+            const el = document.getElementById('typingIndicator');
+            if (el) el.remove();
+        }
+
+        function sendMessage() {
+            const text = input.value.trim();
+            if (!text) return;
+            addMessage(text, 'user');
+            input.value = '';
+            sendBtn.disabled = true;
+            showTyping();
+
+            // Giả lập thời gian xử lý (từ 0.5 - 1.5 giây)
+            const delay = 500 + Math.random() * 1000;
+            setTimeout(() => {
+                removeTyping();
+                const reply = generateReply(text);
+                // chuyển đổi newline thành <br> để hiển thị HTML
+                const htmlReply = reply.replace(/\n/g, '<br>');
+                addMessage(htmlReply, 'ai', true);
+                sendBtn.disabled = false;
+                input.focus();
+            }, delay);
+        }
+
+        input.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter' && !e.shiftKey) {
+                e.preventDefault();
+                sendMessage();
+            }
+        });
+        sendBtn.addEventListener('click', sendMessage);
+
+        resetBtn.addEventListener('click', () => {
+            if (confirm('Xóa toàn bộ tin nhắn?')) {
+                messages.innerHTML = '';
+                addMessage('🧹 Đã xóa lịch sử. Bạn muốn hỏi gì về game?', 'ai');
+            }
+        });
+
+        // Chào mừng ban đầu
+        window.onload = () => {
+            addMessage('🎮 Xin chào! Mình là AI tư vấn game. Hỏi mình bất kỳ điều gì về game, mình sẽ gợi ý cho bạn (và cả bạn bè nữa).', 'ai');
+            input.focus();
+        };
+    })();
+</script>
+</body>
+</html>
